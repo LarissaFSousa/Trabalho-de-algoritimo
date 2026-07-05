@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Usuários - ECHO 2.0</title>
+  <link rel="stylesheet" href="../styles/pages.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="dashboard-wrapper">
+  <script>window.ACTIVE_PAGE='usuarios.html'</script>
+  <div id="sidebar-root"></div>
+  <main class="main-content">
+    <header class="dashboard-header">
+      <div class="search-bar"><i class="fas fa-search" style="color:var(--text-muted)"></i><input type="text" id="search-input" placeholder="Buscar usuário..."></div>
+      <div class="header-actions">
+        <div class="notification-bell"><i class="far fa-bell"></i><span class="badge"></span></div>
+        <div class="profile-dropdown"><div class="profile-avatar">E</div><span class="profile-name">Emily</span><i class="fas fa-chevron-down dropdown-arrow"></i></div>
+      </div>
+    </header>
+    <div><h1 class="page-title">Usuários</h1><p class="page-subtitle">Lista de todos os colaboradores cadastrados no sistema.</p></div>
+    <div class="kpi-row">
+      <div class="kpi-mini"><div class="kpi-mini-label">Total de Usuários</div><div class="kpi-mini-value" id="kpi-total">-</div></div>
+      <div class="kpi-mini"><div class="kpi-mini-label">Online Agora</div><div class="kpi-mini-value" id="kpi-online">-</div></div>
+      <div class="kpi-mini"><div class="kpi-mini-label">Administradores</div><div class="kpi-mini-value" id="kpi-admin">-</div></div>
+      <div class="kpi-mini"><div class="kpi-mini-label">Colaboradores</div><div class="kpi-mini-value" id="kpi-colab">-</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><h2>Todos os Usuários</h2><span id="count-label" style="font-size:13px;color:var(--text-muted)"></span></div>
+      <div style="overflow-x:auto">
+        <table class="data-table">
+          <thead><tr><th>Nome</th><th>E-mail</th><th>Departamento</th><th>Perfil</th><th>Status</th></tr></thead>
+          <tbody id="user-tbody"><tr><td colspan="5" class="loading">Carregando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../components/sidebar.js"></script>
+<script src="../js/config.js"></script>
+<script src="../js/toast.js"></script>
+<script src="../js/notifications.js"></script>
+<script>
+let allUsers = [];
+function renderUsers(list) {
+  const tbody = document.getElementById('user-tbody');
+  document.getElementById('count-label').textContent = list.length+' usuários';
+  tbody.innerHTML = list.length === 0
+    ? '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--text-muted)">Nenhum usuário encontrado.</td></tr>'
+    : list.map(u => `<tr>
+        <td style="font-weight:600"><div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:50%;background:var(--primary-light);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0">${u.name.charAt(0)}</div>${u.name}</div></td>
+        <td style="color:var(--text-muted)">${u.email}</td>
+        <td>${u.department||'—'}</td>
+        <td><span class="badge-status ${u.role==='admin'?'badge-admin':'badge-colab'}">${u.role==='admin'?'Admin':'Colaborador'}</span></td>
+        <td><span class="badge-status ${u.status==='online'?'badge-online':'badge-offline'}">${u.status==='online'?'● Online':'○ Offline'}</span></td>
+      </tr>`).join('');
+}
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    allUsers = await (await fetch((window.API||'')+'/api/users')).json();
+    document.getElementById('kpi-total').textContent  = allUsers.length;
+    document.getElementById('kpi-online').textContent = allUsers.filter(u=>u.status==='online').length;
+    document.getElementById('kpi-admin').textContent  = allUsers.filter(u=>u.role==='admin').length;
+    document.getElementById('kpi-colab').textContent  = allUsers.filter(u=>u.role==='colaborador').length;
+    renderUsers(allUsers);
+  } catch(e) { console.error(e); showToast('Erro ao carregar usuários.','error'); }
+});
+document.getElementById('search-input').addEventListener('input', e => {
+  const q = e.target.value.toLowerCase();
+  renderUsers(allUsers.filter(u => u.name.toLowerCase().includes(q)||u.email.toLowerCase().includes(q)||(u.department||'').toLowerCase().includes(q)));
+});
+</script>
+</body>
+</html>

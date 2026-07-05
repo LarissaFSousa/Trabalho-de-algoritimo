@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String   @id
+  name       String
+  email      String   @unique
+  role       Role     @default(colaborador)
+  department String?
+  status     Status   @default(offline)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("users")
+}
+
+model Announcement {
+  id        String             @id
+  title     String
+  content   String             @db.Text
+  date      String?
+  type      String             @default("geral")
+  status    AnnouncementStatus @default(ativo)
+  createdAt DateTime           @default(now()) @map("created_at")
+
+  @@map("announcements")
+}
+
+model Form {
+  id        String   @id
+  title     String
+  active    Boolean  @default(true)
+  questions Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  submissions Submission[]
+
+  @@map("forms")
+}
+
+model Submission {
+  id          String   @id
+  formId      String   @map("form_id")
+  userId      String   @map("user_id")
+  department  String
+  answers     Json
+  rating      Int      @default(3)
+  submittedAt DateTime @default(now()) @map("submitted_at")
+
+  form Form @relation(fields: [formId], references: [id])
+
+  @@map("submissions")
+}
+
+model DepartmentStat {
+  department    String   @id
+  matchPercent  Int      @default(0) @map("match_percent")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("department_stats")
+}
+
+model Notification {
+  id         String           @id
+  message    String           @db.Text
+  type       NotificationType @default(info)
+  readStatus Boolean          @default(false) @map("read_status")
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  @@map("notifications")
+}
+
+enum Role {
+  admin
+  colaborador
+}
+
+enum Status {
+  online
+  offline
+}
+
+enum AnnouncementStatus {
+  ativo
+  inativo
+}
+
+enum NotificationType {
+  info
+  success
+  warning
+  error
+}

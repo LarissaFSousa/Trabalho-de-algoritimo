@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relatórios - ECHO 2.0</title>
+  <link rel="stylesheet" href="../styles/pages.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="dashboard-wrapper">
+  <script>window.ACTIVE_PAGE='relatorios.html'</script>
+  <div id="sidebar-root"></div>
+  <main class="main-content">
+    <header class="dashboard-header">
+      <div class="search-bar"><i class="fas fa-search" style="color:var(--text-muted)"></i><input type="text" placeholder="Buscar no sistema..."></div>
+      <div class="header-actions">
+        <div class="notification-bell"><i class="far fa-bell"></i><span class="badge"></span></div>
+        <div class="profile-dropdown"><div class="profile-avatar">E</div><span class="profile-name">Emily</span><i class="fas fa-chevron-down dropdown-arrow"></i></div>
+      </div>
+    </header>
+    <div><h1 class="page-title">Relatórios</h1><p class="page-subtitle">Resumo geral dos dados da plataforma.</p></div>
+    <div class="kpi-row">
+      <div class="kpi-mini"><div class="kpi-mini-label">Comunicados Ativos</div><div class="kpi-mini-value" id="r-ann">-</div></div>
+      <div class="kpi-mini"><div class="kpi-mini-label">Formulários</div><div class="kpi-mini-value" id="r-forms">-</div></div>
+      <div class="kpi-mini"><div class="kpi-mini-label">Total de Submissões</div><div class="kpi-mini-value" id="r-subs">-</div></div>
+      <div class="kpi-mini"><div class="kpi-mini-label">Match Geral</div><div class="kpi-mini-value" id="r-match">-</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><h2>Resumo por Departamento</h2></div>
+      <div id="dept-resumo" style="display:flex;flex-direction:column;gap:14px"><div class="loading">Carregando...</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><h2>Exportar Relatório</h2></div>
+      <div style="display:flex;flex-direction:column;gap:16px;max-width:500px">
+        <p style="font-size:14px;color:var(--text-muted);line-height:1.6">O relatório PDF inclui o índice de Feedback Match por departamento e todas as submissões registradas.</p>
+        <div style="display:flex;gap:12px;align-items:center;padding:16px;background:var(--bg);border-radius:10px;border:1px solid var(--border)">
+          <i class="fas fa-file-pdf" style="font-size:32px;color:#ef4444"></i>
+          <div><div style="font-weight:600;font-size:15px">Relatório Completo — ECHO 2.0</div><div style="font-size:13px;color:var(--text-muted);margin-top:2px">Feedback Match + Submissões</div></div>
+          <a href="#" onclick="window.open((window.API||'')+'/api/export/pdf');return false;" class="btn-primary" style="margin-left:auto" id="btn-pdf"><i class="fas fa-download"></i> Baixar PDF</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../components/sidebar.js"></script>
+<script src="../js/config.js"></script>
+<script src="../js/toast.js"></script>
+<script src="../js/notifications.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const [dash, subs] = await Promise.all([
+      fetch((window.API||'')+'/api/dashboard').then(r=>r.json()),
+      fetch((window.API||'')+'/api/submissions').then(r=>r.json())
+    ]);
+    document.getElementById('r-ann').textContent   = dash.kpis.announcementsCount;
+    document.getElementById('r-forms').textContent = dash.kpis.formsCount;
+    document.getElementById('r-subs').textContent  = subs.length;
+    document.getElementById('r-match').textContent = dash.generalMatch+'%';
+    const sorted = Object.entries(dash.departmentStats).sort((a,b)=>b[1]-a[1]);
+    const deptResumo = document.getElementById('dept-resumo');
+    deptResumo.innerHTML = sorted.map(([name,val]) => {
+      const color = val>=70?'#10b981':val>=50?'#f59e0b':'#ef4444';
+      const label = val>=70?'Bom':val>=50?'Atenção':'Crítico';
+      const count = subs.filter(s=>s.department===name).length;
+      return `<div style="display:flex;align-items:center;gap:16px;padding:14px;background:var(--bg);border-radius:10px">
+        <div style="width:42px;height:42px;border-radius:50%;background:${color}22;display:flex;align-items:center;justify-content:center"><i class="fas fa-building" style="color:${color}"></i></div>
+        <div style="flex:1"><div style="font-weight:600;font-size:14px;margin-bottom:6px">${name}</div><div class="dept-bar-container"><div class="dept-bar" style="background:${color}"></div></div></div>
+        <div style="text-align:right;min-width:80px"><div style="font-size:18px;font-weight:700;color:${color}">${val}%</div><div style="font-size:12px;color:var(--text-muted)">${count} submissão(ões)</div></div>
+        <span style="background:${color}22;color:${color};font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px">${label}</span>
+      </div>`;
+    }).join('');
+    setTimeout(() => {
+      document.querySelectorAll('.dept-bar').forEach((bar,i) => { bar.style.width = sorted[i][1]+'%'; });
+    }, 100);
+    document.getElementById('btn-pdf').addEventListener('click', () => showToast('Gerando PDF, aguarde...','info'));
+  } catch(e) { console.error(e); showToast('Erro ao carregar relatórios.','error'); }
+});
+</script>
+</body>
+</html>

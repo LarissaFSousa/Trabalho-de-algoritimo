@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feedback Match - ECHO 2.0</title>
+  <link rel="stylesheet" href="../styles/pages.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="dashboard-wrapper">
+  <script>window.ACTIVE_PAGE='feedback-match.html'</script>
+  <div id="sidebar-root"></div>
+  <main class="main-content">
+    <header class="dashboard-header">
+      <div class="search-bar"><i class="fas fa-search" style="color:var(--text-muted)"></i><input type="text" placeholder="Buscar no sistema..."></div>
+      <div class="header-actions">
+        <div class="notification-bell"><i class="far fa-bell"></i><span class="badge"></span></div>
+        <div class="profile-dropdown"><div class="profile-avatar">E</div><span class="profile-name">Emily</span><i class="fas fa-chevron-down dropdown-arrow"></i></div>
+      </div>
+    </header>
+    <div><h1 class="page-title">Feedback Match</h1><p class="page-subtitle">Índice de satisfação por departamento.</p></div>
+    <div class="kpi-row">
+      <div class="kpi-mini"><div class="kpi-mini-label">Total de Submissões</div><div class="kpi-mini-value" id="kpi-total">-</div></div>
+      <div class="kpi-mini"><div class="kpi-mini-label">Média Geral</div><div class="kpi-mini-value" id="kpi-media">-</div></div>
+      <div class="kpi-mini"><div class="kpi-mini-label">Melhor Departamento</div><div class="kpi-mini-value" id="kpi-melhor" style="font-size:16px;margin-top:4px">-</div></div>
+      <div class="kpi-mini"><div class="kpi-mini-label">Precisa de Atenção</div><div class="kpi-mini-value" id="kpi-pior" style="font-size:16px;margin-top:4px">-</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><h2>Match por Departamento</h2><a href="#" onclick="window.open((window.API||'')+'/api/export/pdf');return false;" class="btn-primary"><i class="fas fa-file-pdf"></i> Exportar PDF</a></div>
+      <div id="dept-list" style="display:flex;flex-direction:column;gap:16px"><div class="loading">Carregando...</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><h2>Submissões Recentes</h2><span id="total-sub" style="font-size:13px;color:var(--text-muted)"></span></div>
+      <div style="overflow-x:auto">
+        <table class="data-table">
+          <thead><tr><th>Departamento</th><th>Nota</th><th>Respostas</th><th>Data</th></tr></thead>
+          <tbody id="sub-tbody"><tr><td colspan="4" class="loading">Carregando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../components/sidebar.js"></script>
+<script src="../js/config.js"></script>
+<script src="../js/toast.js"></script>
+<script src="../js/notifications.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const [dashRes, subRes] = await Promise.all([fetch((window.API||'')+'/api/dashboard'), fetch((window.API||'')+'/api/submissions')]);
+    const dash = await dashRes.json();
+    const subs = await subRes.json();
+    const deptStats = dash.departmentStats;
+    const vals = Object.values(deptStats);
+    document.getElementById('kpi-total').textContent  = subs.length;
+    document.getElementById('kpi-media').textContent  = vals.length ? Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)+'%' : '-';
+    document.getElementById('total-sub').textContent  = subs.length+' registros';
+    const sorted = Object.entries(deptStats).sort((a,b)=>b[1]-a[1]);
+    document.getElementById('kpi-melhor').textContent = sorted[0]?.[0] || '-';
+    document.getElementById('kpi-pior').textContent   = sorted[sorted.length-1]?.[0] || '-';
+    const deptList = document.getElementById('dept-list');
+    deptList.innerHTML = '';
+    sorted.forEach(([name,val]) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:16px';
+      row.innerHTML = `<span style="width:200px;font-size:14px;font-weight:500">${name}</span><div class="dept-bar-container" style="flex:1"><div class="dept-bar" style="width:0%"></div></div><span style="width:45px;text-align:right;font-size:14px;font-weight:700;color:var(--primary)">${val}%</span>`;
+      deptList.appendChild(row);
+      setTimeout(() => { row.querySelector('.dept-bar').style.width = val+'%'; }, 100);
+    });
+    const stars = n => '★'.repeat(n)+'☆'.repeat(5-n);
+    const tbody = document.getElementById('sub-tbody');
+    tbody.innerHTML = subs.length === 0
+      ? '<tr><td colspan="4" style="text-align:center;padding:20px;color:var(--text-muted)">Nenhuma submissão ainda.</td></tr>'
+      : subs.slice(0,50).map(s => {
+          const answers = typeof s.answers==='string' ? JSON.parse(s.answers) : s.answers;
+          const resumo  = Object.entries(answers).slice(0,2).map(([q,a])=>`${q}: ${Array.isArray(a)?a.join(', '):a}`).join(' | ');
+          const date    = new Date(s.submitted_at||s.submittedAt).toLocaleString('pt-BR');
+          const color   = s.rating>=4?'#16a34a':s.rating===3?'#d97706':'#dc2626';
+          return `<tr><td><span class="badge-status badge-colab">${s.department}</span></td><td style="color:${color};font-weight:600">${stars(s.rating)} (${s.rating}/5)</td><td style="color:var(--text-muted);font-size:13px;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${resumo||'—'}</td><td style="color:var(--text-muted);font-size:13px">${date}</td></tr>`;
+        }).join('');
+  } catch(e) { console.error(e); showToast('Erro ao carregar dados.','error'); }
+});
+</script>
+</body>
+</html>
