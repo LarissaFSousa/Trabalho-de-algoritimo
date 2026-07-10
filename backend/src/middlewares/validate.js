@@ -1,14 +1,7 @@
 export function validate(fields) {
   return (req, res, next) => {
-    const missing = fields.filter(f => {
-      const val = req.body[f];
-      return val === undefined || val === null || val === '';
-    });
-
-    if (missing.length > 0) {
-      return res.status(400).json({ error: 'Campos obrigatórios ausentes', missing });
-    }
-
+    const missing = fields.filter(f => req.body[f] === undefined || req.body[f] === null || req.body[f] === '');
+    if (missing.length > 0) return res.status(400).json({ error: 'Campos obrigatórios ausentes', missing });
     next();
   };
 }

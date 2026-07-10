@@ -1,0 +1,18 @@
+.rel-filters{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;padding:20px 24px;}
+.filter-group{display:flex;flex-direction:column;gap:6px;}
+.filter-group label{font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;}
+.filter-group select,.filter-group input[type="date"]{padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);background:var(--bg);font-family:var(--font);outline:none;cursor:pointer;}
+.filter-group select:focus,.filter-group input[type="date"]:focus{border-color:var(--primary);}
+.date-range{display:flex;align-items:center;gap:8px;}
+.date-range span{color:var(--text-muted);font-size:14px;}
+.filter-actions{display:flex;align-items:center;gap:10px;margin-left:auto;}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text-muted);padding:9px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:all 0.2s;font-family:var(--font);}
+.btn-outline:hover{border-color:var(--primary);color:var(--primary);}
+.btn-export-pdf{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid var(--primary);color:var(--primary);padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;text-decoration:none;font-family:var(--font);}
+.btn-export-pdf:hover{background:var(--primary);color:#fff;}
+.rel-kpi{display:flex;align-items:center;gap:14px;}
+.rel-kpi-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.kpi-trend{font-size:12px;font-weight:500;margin-top:4px;}.kpi-trend.up{color:#10b981;}.kpi-trend.down{color:#ef4444;}
+.rel-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+.small-select{padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;color:var(--text-muted);background:var(--bg);font-family:var(--font);outline:none;cursor:pointer;}
+@media(max-width:1024px){.rel-grid-2{grid-template-columns:1fr;}.rel-filters{flex-direction:column;align-items:stretch;}.filter-actions{margin-left:0;}}

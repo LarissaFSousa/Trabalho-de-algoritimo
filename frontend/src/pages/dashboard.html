@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard - ECHO 2.0</title>
   <link rel="stylesheet" href="../styles/dashboard.css">
+  <link rel="stylesheet" href="../styles/dashboard-extra.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -14,17 +14,10 @@
   <div id="sidebar-root"></div>
   <main class="main-content">
     <header class="dashboard-header">
-      <div class="search-bar">
-        <i class="fas fa-search search-icon"></i>
-        <input type="text" placeholder="Buscar no sistema...">
-      </div>
+      <div class="search-bar"><i class="fas fa-search search-icon"></i><input type="text" placeholder="Buscar no sistema..."></div>
       <div class="header-actions">
         <div class="notification-bell"><i class="far fa-bell"></i><span class="badge"></span></div>
-        <div class="profile-dropdown">
-          <div class="profile-avatar">E</div>
-          <span class="profile-name">Emily</span>
-          <i class="fas fa-chevron-down dropdown-arrow"></i>
-        </div>
+        <div class="profile-dropdown"><div class="profile-avatar">E</div><span class="profile-name">Emily</span><i class="fas fa-chevron-down dropdown-arrow"></i></div>
       </div>
     </header>
     <section class="welcome-section">
@@ -48,10 +41,20 @@
           <a href="feed.html" class="shortcut-item"><div class="shortcut-left"><i class="fas fa-bullhorn shortcut-icon"></i><span>Novo Comunicado</span></div><i class="fas fa-chevron-right shortcut-chevron"></i></a>
           <a href="empresa.html" class="shortcut-item"><div class="shortcut-left"><i class="fas fa-file-medical shortcut-icon"></i><span>Criar Formulário</span></div><i class="fas fa-chevron-right shortcut-chevron"></i></a>
           <a href="feedback-match.html" class="shortcut-item"><div class="shortcut-left"><i class="fas fa-comments shortcut-icon"></i><span>Ver Feedbacks</span></div><i class="fas fa-chevron-right shortcut-chevron"></i></a>
-          <a href="#" onclick="window.open((window.API||'')+'/api/export/pdf');return false;" class="shortcut-item"><div class="shortcut-left"><i class="fas fa-file-pdf shortcut-icon"></i><span>Exportar Relatório PDF</span></div><i class="fas fa-chevron-right shortcut-chevron"></i></a>
+          <a href="relatorios.html" class="shortcut-item"><div class="shortcut-left"><i class="fas fa-chart-bar shortcut-icon"></i><span>Gerar Relatório</span></div><i class="fas fa-chevron-right shortcut-chevron"></i></a>
         </div>
       </div>
     </div>
+    <section class="dashboard-panel">
+      <div class="panel-header"><h2>Satisfação Geral</h2><p style="font-size:13px;color:var(--text-muted)">Visão geral da satisfação com base nos feedbacks recebidos.</p></div>
+      <div class="satisfaction-grid">
+        <div class="satisfaction-card critical"><div class="sat-range">0 — 40%</div><div class="sat-emoji">😟</div><div class="sat-value" id="sat-critical">-</div><div class="sat-label critical-label">Insatisfatório</div><div class="sat-bar-track"><div class="sat-bar" id="bar-critical"></div></div></div>
+        <div class="satisfaction-card neutral"><div class="sat-range">41 — 70%</div><div class="sat-emoji">😐</div><div class="sat-value" id="sat-neutral">-</div><div class="sat-label neutral-label">Neutro</div><div class="sat-bar-track"><div class="sat-bar" id="bar-neutral"></div></div></div>
+        <div class="satisfaction-card good"><div class="sat-range">71 — 85%</div><div class="sat-emoji">🙂</div><div class="sat-value" id="sat-good">-</div><div class="sat-label good-label">Satisfatório</div><div class="sat-bar-track"><div class="sat-bar" id="bar-good"></div></div></div>
+        <div class="satisfaction-card excellent"><div class="sat-range">86 — 100%</div><div class="sat-emoji">😄</div><div class="sat-value" id="sat-excellent">-</div><div class="sat-label excellent-label">Excelente</div><div class="sat-bar-track"><div class="sat-bar" id="bar-excellent"></div></div></div>
+        <div class="satisfaction-card general"><div class="sat-range" style="color:#7c3ded">Índice Geral</div><div class="sat-value general-value" id="sat-general">-</div><div class="sat-label good-label">Satisfatório</div><div style="font-size:12px;color:#10b981;margin-top:8px"><i class="fas fa-arrow-up"></i> +8% vs mês anterior</div></div>
+      </div>
+    </section>
     <section class="dashboard-panel panel-feedback-match">
       <div class="feedback-match-content">
         <div class="department-match">
@@ -69,7 +72,7 @@
           <div class="general-match-info">
             <h3>Match Geral</h3>
             <p class="match-comparison"><span class="trend-up">+8%</span> vs mês passado</p>
-            <a href="#" onclick="window.open((window.API||'')+'/api/export/pdf');return false;"><button class="btn-details">Exportar PDF</button></a>
+            <a href="relatorios.html"><button class="btn-details">Ver relatório</button></a>
           </div>
         </div>
       </div>
@@ -81,5 +84,30 @@
 <script src="../js/toast.js"></script>
 <script src="../js/notifications.js"></script>
 <script src="../js/dashboard.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const res  = await fetch((window.API||'')+'/api/relatorios');
+    const data = await res.json();
+    const total = data.kpis.total || 1;
+    const s = data.sentiments;
+    const critPct = Math.round((s.insatisfatorio/total)*100);
+    const neutPct = Math.round((s.neutro/total)*100);
+    const goodPct = Math.round((s.satisfatorio/total)*100);
+    const exclPct = Math.round((s.excelente/total)*100);
+    document.getElementById('sat-critical').textContent  = critPct+'%';
+    document.getElementById('sat-neutral').textContent   = neutPct+'%';
+    document.getElementById('sat-good').textContent      = goodPct+'%';
+    document.getElementById('sat-excellent').textContent = exclPct+'%';
+    document.getElementById('sat-general').textContent   = data.kpis.satisfactionIndex+'%';
+    setTimeout(() => {
+      document.getElementById('bar-critical').style.width  = critPct+'%';
+      document.getElementById('bar-neutral').style.width   = neutPct+'%';
+      document.getElementById('bar-good').style.width      = goodPct+'%';
+      document.getElementById('bar-excellent').style.width = exclPct+'%';
+    }, 200);
+  } catch(e){ console.error('Erro satisfação:', e); }
+});
+</script>
 </body>
 </html>

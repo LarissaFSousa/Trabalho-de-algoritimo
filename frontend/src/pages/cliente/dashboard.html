@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Início - ECHO</title>
+  <link rel="stylesheet" href="../../styles/cliente.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="client-wrapper">
+  <script>window.ACTIVE_CLIENT_PAGE='dashboard.html'</script>
+  <div id="client-sidebar-root"></div>
+  <main class="client-main">
+    <div><h1 class="page-title">Olá, <span id="user-name">...</span> 👋</h1><p class="page-subtitle">O que você precisa fazer hoje?</p></div>
+    <div class="category-grid">
+      <a href="feedback.html" class="category-card"><div class="category-icon" style="background:#f5f3ff"><i class="fas fa-comment-dots" style="color:#7c3ded"></i></div><h3>Área de feedbacks</h3><p>Compartilhe sugestões, elogios ou pontos de melhoria sobre seu setor.</p><span class="category-link">Abrir →</span></a>
+      <a href="atendimento.html" class="category-card"><div class="category-icon" style="background:#eff6ff"><i class="fas fa-headset" style="color:#3b82f6"></i></div><h3>Atendimento</h3><p>Abra um chamado ou compartilhe sua opinião a respeito do atendimento.</p><span class="category-link">Abrir →</span></a>
+      <a href="produtos.html" class="category-card"><div class="category-icon" style="background:#fdf4ff"><i class="fas fa-box" style="color:#c026d3"></i></div><h3>Produtos</h3><p>Compartilhe sua opinião a respeito dos produtos.</p><span class="category-link">Abrir →</span></a>
+      <a href="processos.html" class="category-card"><div class="category-icon" style="background:#f0fdf4"><i class="fas fa-sitemap" style="color:#10b981"></i></div><h3>Processos</h3><p>Compartilhe sua opinião sobre o processo de recebimento do seu produto ou informação.</p><span class="category-link">Abrir →</span></a>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><h2>Meus Feedbacks Recentes</h2><a href="meus-feedbacks.html" class="panel-link">ver todos</a></div>
+      <div id="feedbacks-list"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Carregando...</p></div></div>
+    </div>
+  </main>
+</div>
+<script src="../../components/sidebar-cliente.js"></script>
+<script src="../../js/config.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const user=JSON.parse(localStorage.getItem('echo_user')||'{}');
+  const token=localStorage.getItem('echo_token');
+  if(!token){ window.location.href='/src/pages/login.html'; return; }
+  document.getElementById('user-name').textContent=user.name?.split(' ')[0]||'usuário';
+  try {
+    const res=await fetch((window.API||'')+'/api/client-feedback/meus',{headers:{Authorization:'Bearer '+token}});
+    const data=await res.json();
+    const list=document.getElementById('feedbacks-list');
+    const catLabels={area_feedbacks:'Área de Feedbacks',atendimento:'Atendimento',produtos:'Produtos',processos:'Processos'};
+    const catColors={area_feedbacks:'#7c3ded',atendimento:'#3b82f6',produtos:'#c026d3',processos:'#10b981'};
+    const catIcons={area_feedbacks:'fa-comment-dots',atendimento:'fa-headset',produtos:'fa-box',processos:'fa-sitemap'};
+    if(!data.length){ list.innerHTML='<div class="empty-state"><i class="fas fa-comment-slash"></i><p>Você ainda não enviou nenhum feedback.</p></div>'; return; }
+    list.innerHTML=data.slice(0,5).map(f=>{
+      const stars='★'.repeat(f.rating)+'☆'.repeat(5-f.rating);
+      const date=new Date(f.createdAt).toLocaleDateString('pt-BR');
+      const color=catColors[f.category]||'#7c3ded';
+      const icon=catIcons[f.category]||'fa-comment';
+      return `<div class="history-item"><div class="hist-icon" style="background:${color}18"><i class="fas ${icon}" style="color:${color}"></i></div><div class="hist-content"><div class="hist-title">${catLabels[f.category]||f.category}</div><div class="hist-sub">${f.text?.slice(0,80)}${f.text?.length>80?'...':''}</div><div class="stars-sm">${stars}</div></div><div class="hist-date">${date}</div></div>`;
+    }).join('');
+  } catch(e){ console.error(e); }
+});
+</script>
+</body>
+</html>

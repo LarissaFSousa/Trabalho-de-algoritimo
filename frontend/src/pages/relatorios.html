@@ -4,8 +4,10 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Relatórios - ECHO 2.0</title>
   <link rel="stylesheet" href="../styles/pages.css">
+  <link rel="stylesheet" href="../styles/relatorios.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </head>
 <body>
 <div class="dashboard-wrapper">
@@ -19,26 +21,44 @@
         <div class="profile-dropdown"><div class="profile-avatar">E</div><span class="profile-name">Emily</span><i class="fas fa-chevron-down dropdown-arrow"></i></div>
       </div>
     </header>
-    <div><h1 class="page-title">Relatórios</h1><p class="page-subtitle">Resumo geral dos dados da plataforma.</p></div>
+    <div><h1 class="page-title">Relatórios</h1><p class="page-subtitle">Acompanhe os principais indicadores de satisfação e feedbacks da sua empresa.</p></div>
+    <div class="rel-filters panel">
+      <div class="filter-group"><label>Período</label><div class="date-range"><input type="date" id="filter-start"><span>—</span><input type="date" id="filter-end"></div></div>
+      <div class="filter-group"><label>Departamento</label><select id="filter-dept"><option value="todos">Todos</option></select></div>
+      <div class="filter-group"><label>Formulário</label><select id="filter-form"><option value="todos">Todos</option></select></div>
+      <div class="filter-actions">
+        <button class="btn-outline" id="btn-clear">Limpar</button>
+        <button class="btn-primary" id="btn-apply"><i class="fas fa-filter"></i> Aplicar</button>
+        <a href="#" id="btn-pdf" class="btn-export-pdf"><i class="fas fa-download"></i> Exportar PDF</a>
+      </div>
+    </div>
     <div class="kpi-row">
-      <div class="kpi-mini"><div class="kpi-mini-label">Comunicados Ativos</div><div class="kpi-mini-value" id="r-ann">-</div></div>
-      <div class="kpi-mini"><div class="kpi-mini-label">Formulários</div><div class="kpi-mini-value" id="r-forms">-</div></div>
-      <div class="kpi-mini"><div class="kpi-mini-label">Total de Submissões</div><div class="kpi-mini-value" id="r-subs">-</div></div>
-      <div class="kpi-mini"><div class="kpi-mini-label">Match Geral</div><div class="kpi-mini-value" id="r-match">-</div></div>
+      <div class="kpi-mini rel-kpi"><div class="rel-kpi-icon" style="background:#f5f3ff"><i class="fas fa-smile" style="color:#7c3ded"></i></div><div><div class="kpi-mini-label">Índice de Satisfação Geral</div><div class="kpi-mini-value" id="kpi-satisfaction">-</div><div class="kpi-trend up"><i class="fas fa-arrow-up"></i> +8% vs mês anterior</div></div></div>
+      <div class="kpi-mini rel-kpi"><div class="rel-kpi-icon" style="background:#eff6ff"><i class="fas fa-comments" style="color:#3b82f6"></i></div><div><div class="kpi-mini-label">Total de Respostas</div><div class="kpi-mini-value" id="kpi-total">-</div><div class="kpi-trend up"><i class="fas fa-arrow-up"></i> +12% vs mês anterior</div></div></div>
+      <div class="kpi-mini rel-kpi"><div class="rel-kpi-icon" style="background:#f0fdf4"><i class="fas fa-users" style="color:#10b981"></i></div><div><div class="kpi-mini-label">Participação</div><div class="kpi-mini-value" id="kpi-participation">-</div><div class="kpi-trend up"><i class="fas fa-arrow-up"></i> +5% vs mês anterior</div></div></div>
+      <div class="kpi-mini rel-kpi"><div class="rel-kpi-icon" style="background:#fff7ed"><i class="fas fa-bullseye" style="color:#f59e0b"></i></div><div><div class="kpi-mini-label">Média de Score</div><div class="kpi-mini-value" id="kpi-avg">-</div><div class="kpi-trend up"><i class="fas fa-arrow-up"></i> +0,3 vs mês anterior</div></div></div>
     </div>
-    <div class="panel">
-      <div class="panel-header"><h2>Resumo por Departamento</h2></div>
-      <div id="dept-resumo" style="display:flex;flex-direction:column;gap:14px"><div class="loading">Carregando...</div></div>
+    <div class="rel-grid-2">
+      <div class="panel">
+        <div class="panel-header"><h2>Evolução do Índice de Satisfação</h2></div>
+        <div style="position:relative;height:240px"><canvas id="chart-evolution"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h2>Satisfação por Categoria</h2></div>
+        <div id="cat-bars" style="display:flex;flex-direction:column;gap:12px"><div class="loading">Carregando...</div></div>
+      </div>
     </div>
-    <div class="panel">
-      <div class="panel-header"><h2>Exportar Relatório</h2></div>
-      <div style="display:flex;flex-direction:column;gap:16px;max-width:500px">
-        <p style="font-size:14px;color:var(--text-muted);line-height:1.6">O relatório PDF inclui o índice de Feedback Match por departamento e todas as submissões registradas.</p>
-        <div style="display:flex;gap:12px;align-items:center;padding:16px;background:var(--bg);border-radius:10px;border:1px solid var(--border)">
-          <i class="fas fa-file-pdf" style="font-size:32px;color:#ef4444"></i>
-          <div><div style="font-weight:600;font-size:15px">Relatório Completo — ECHO 2.0</div><div style="font-size:13px;color:var(--text-muted);margin-top:2px">Feedback Match + Submissões</div></div>
-          <a href="#" onclick="window.open((window.API||'')+'/api/export/pdf');return false;" class="btn-primary" style="margin-left:auto" id="btn-pdf"><i class="fas fa-download"></i> Baixar PDF</a>
+    <div class="rel-grid-2">
+      <div class="panel">
+        <div class="panel-header"><h2>Distribuição de Satisfação</h2></div>
+        <div style="display:flex;gap:32px;align-items:center;flex-wrap:wrap">
+          <div style="position:relative;width:180px;height:180px;flex-shrink:0"><canvas id="chart-donut"></canvas><div id="donut-center" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none"><span id="donut-total" style="font-size:22px;font-weight:700;color:#0f172a">-</span><span style="font-size:12px;color:#64748b">respostas</span></div></div>
+          <div id="donut-legend" style="display:flex;flex-direction:column;gap:8px;flex:1"></div>
         </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h2>Principais Pontos de Atenção</h2><a href="feedback-match.html" class="panel-link">Ver todos</a></div>
+        <div id="attention-list" style="display:flex;flex-direction:column;gap:12px"><div class="loading">Carregando...</div></div>
       </div>
     </div>
   </main>
@@ -48,34 +68,43 @@
 <script src="../js/toast.js"></script>
 <script src="../js/notifications.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded', async () => {
+let chartEvolution=null, chartDonut=null;
+function setDefault(){ const now=new Date(); const start=new Date(now.getFullYear(),now.getMonth()-5,1); document.getElementById('filter-start').value=start.toISOString().split('T')[0]; document.getElementById('filter-end').value=now.toISOString().split('T')[0]; }
+function buildParams(){ const p=new URLSearchParams(); const s=document.getElementById('filter-start').value; const e=document.getElementById('filter-end').value; const d=document.getElementById('filter-dept').value; const f=document.getElementById('filter-form').value; if(s) p.set('startDate',s); if(e) p.set('endDate',e); if(d&&d!=='todos') p.set('department',d); if(f&&f!=='todos') p.set('formId',f); return p.toString(); }
+async function loadData(){
   try {
-    const [dash, subs] = await Promise.all([
-      fetch((window.API||'')+'/api/dashboard').then(r=>r.json()),
-      fetch((window.API||'')+'/api/submissions').then(r=>r.json())
-    ]);
-    document.getElementById('r-ann').textContent   = dash.kpis.announcementsCount;
-    document.getElementById('r-forms').textContent = dash.kpis.formsCount;
-    document.getElementById('r-subs').textContent  = subs.length;
-    document.getElementById('r-match').textContent = dash.generalMatch+'%';
-    const sorted = Object.entries(dash.departmentStats).sort((a,b)=>b[1]-a[1]);
-    const deptResumo = document.getElementById('dept-resumo');
-    deptResumo.innerHTML = sorted.map(([name,val]) => {
-      const color = val>=70?'#10b981':val>=50?'#f59e0b':'#ef4444';
-      const label = val>=70?'Bom':val>=50?'Atenção':'Crítico';
-      const count = subs.filter(s=>s.department===name).length;
-      return `<div style="display:flex;align-items:center;gap:16px;padding:14px;background:var(--bg);border-radius:10px">
-        <div style="width:42px;height:42px;border-radius:50%;background:${color}22;display:flex;align-items:center;justify-content:center"><i class="fas fa-building" style="color:${color}"></i></div>
-        <div style="flex:1"><div style="font-weight:600;font-size:14px;margin-bottom:6px">${name}</div><div class="dept-bar-container"><div class="dept-bar" style="background:${color}"></div></div></div>
-        <div style="text-align:right;min-width:80px"><div style="font-size:18px;font-weight:700;color:${color}">${val}%</div><div style="font-size:12px;color:var(--text-muted)">${count} submissão(ões)</div></div>
-        <span style="background:${color}22;color:${color};font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px">${label}</span>
-      </div>`;
-    }).join('');
-    setTimeout(() => {
-      document.querySelectorAll('.dept-bar').forEach((bar,i) => { bar.style.width = sorted[i][1]+'%'; });
-    }, 100);
-    document.getElementById('btn-pdf').addEventListener('click', () => showToast('Gerando PDF, aguarde...','info'));
-  } catch(e) { console.error(e); showToast('Erro ao carregar relatórios.','error'); }
+    const res=await fetch(`${window.API||''}/api/relatorios?${buildParams()}`); const data=await res.json();
+    document.getElementById('kpi-satisfaction').textContent=data.kpis.satisfactionIndex+'%';
+    document.getElementById('kpi-total').textContent=data.kpis.total;
+    document.getElementById('kpi-participation').textContent=data.kpis.participationPercent+'%';
+    document.getElementById('kpi-avg').textContent=data.kpis.avgRating+' / 5';
+    const deptSel=document.getElementById('filter-dept'); const formSel=document.getElementById('filter-form');
+    if(deptSel.children.length<=1) data.filters.departments.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;deptSel.appendChild(o);});
+    if(formSel.children.length<=1) data.filters.forms.forEach(f=>{const o=document.createElement('option');o.value=f.id;o.textContent=f.title;formSel.appendChild(o);});
+    // Evolução
+    if(chartEvolution) chartEvolution.destroy();
+    const ctx=document.getElementById('chart-evolution').getContext('2d');
+    chartEvolution=new Chart(ctx,{type:'line',data:{labels:data.evolution.length?data.evolution.map(e=>e.label):['Jan','Fev','Mar','Abr','Mai','Jun'],datasets:[{label:'Satisfação %',data:data.evolution.length?data.evolution.map(e=>e.value):[58,63,65,67,78,80],borderColor:'#7c3ded',backgroundColor:'rgba(124,61,237,0.08)',borderWidth:2.5,pointBackgroundColor:'#7c3ded',pointRadius:4,fill:true,tension:0.4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%',font:{size:11}},grid:{color:'#f1f5f9'}},x:{ticks:{font:{size:11}},grid:{display:false}}}}});
+    // Barras
+    const catBars=document.getElementById('cat-bars');
+    catBars.innerHTML=data.byDept.length===0?'<p style="color:var(--text-muted);font-size:14px">Nenhum dado disponível.</p>':data.byDept.slice(0,8).map(d=>`<div style="display:flex;align-items:center;gap:12px"><span style="width:180px;font-size:13px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.name}</span><div style="flex:1;height:8px;background:#f1f5f9;border-radius:4px;overflow:hidden"><div style="height:100%;width:${d.percent}%;background:#7c3ded;border-radius:4px;transition:width 1s ease"></div></div><span style="width:36px;text-align:right;font-size:13px;font-weight:600;color:#7c3ded">${d.percent}%</span></div>`).join('');
+    // Donut
+    if(chartDonut) chartDonut.destroy();
+    const dist=data.distribution; const labels=['Muito insatisfeito (1)','Insatisfeito (2)','Neutro (3)','Satisfeito (4)','Muito satisfeito (5)']; const values=[dist[1]||0,dist[2]||0,dist[3]||0,dist[4]||0,dist[5]||0]; const colors=['#ef4444','#f97316','#a3a3a3','#a78bfa','#7c3ded'];
+    document.getElementById('donut-total').textContent=data.kpis.total;
+    chartDonut=new Chart(document.getElementById('chart-donut').getContext('2d'),{type:'doughnut',data:{labels,datasets:[{data:values,backgroundColor:colors,borderWidth:2,borderColor:'#fff'}]},options:{responsive:false,cutout:'68%',plugins:{legend:{display:false}}}});
+    const totalV=values.reduce((a,b)=>a+b,0)||1;
+    document.getElementById('donut-legend').innerHTML=labels.map((l,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px"><div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:${colors[i]};flex-shrink:0"></span><span style="color:#64748b">${l}</span></div><span style="font-weight:600;color:#0f172a">${Math.round((values[i]/totalV)*100)}%</span></div>`).join('');
+    // Atenção
+    const worst=[...data.byDept].sort((a,b)=>a.percent-b.percent).slice(0,3); const ac=['#ef4444','#f97316','#f59e0b'];
+    document.getElementById('attention-list').innerHTML=worst.length===0?'<p style="color:var(--text-muted);font-size:14px">Sem dados suficientes.</p>':worst.map((d,i)=>`<div style="display:flex;align-items:center;gap:14px;padding:12px 14px;background:#fafafa;border-radius:10px;border:1px solid #f1f5f9"><div style="width:28px;height:28px;border-radius:50%;background:${ac[i]}18;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:${ac[i]};flex-shrink:0">${i+1}</div><div style="flex:1"><div style="font-size:14px;font-weight:600;color:#0f172a">${d.name}</div><div style="font-size:12px;color:#64748b;margin-top:2px">Índice: ${d.percent}%</div></div><span style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;background:${ac[i]}18;color:${ac[i]}">${d.percent<50?'Crítico':'Atenção'}</span></div>`).join('');
+  } catch(e){ console.error(e); showToast('Erro ao carregar relatórios.','error'); }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  setDefault(); loadData();
+  document.getElementById('btn-apply').addEventListener('click', loadData);
+  document.getElementById('btn-clear').addEventListener('click', () => { setDefault(); document.getElementById('filter-dept').value='todos'; document.getElementById('filter-form').value='todos'; loadData(); });
+  document.getElementById('btn-pdf').addEventListener('click', e => { e.preventDefault(); showToast('Gerando PDF, aguarde...','info'); window.open((window.API||'')+'/api/export/pdf'); });
 });
 </script>
 </body>

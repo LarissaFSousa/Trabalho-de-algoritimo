@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atendimento - ECHO</title>
+  <link rel="stylesheet" href="../../styles/cliente.css">
+  <link rel="stylesheet" href="../../styles/feedback-form.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="client-wrapper">
+  <script>window.ACTIVE_CLIENT_PAGE='atendimento.html'</script>
+  <div id="client-sidebar-root"></div>
+  <main class="client-main">
+    <div class="fb-page-header">
+      <div class="fb-page-icon" style="background:#3b82f618"><i class="fas fa-headset" style="color:#3b82f6"></i></div>
+      <div><h1 class="page-title">Enviar Feedback — Atendimento</h1><p class="page-subtitle">Abra um chamado ou compartilhe sua opinião a respeito do atendimento.</p></div>
+    </div>
+    <div class="fb-form panel">
+      <div class="fb-section">
+        <div class="fb-section-title">1. Como você gostaria de se identificar?</div>
+        <p class="fb-section-sub">Você pode escolher se deseja enviar este feedback de forma anônima ou identificada.</p>
+        <div class="fb-identity-options">
+          <label class="fb-identity-card active" id="card-anon"><input type="radio" name="identity" value="anonymous" checked><div class="fb-identity-icon"><i class="fas fa-user-secret"></i></div><div><div class="fb-identity-name">Anônimo</div><div class="fb-identity-desc">Seu nome não será revelado para ninguém.</div></div></label>
+          <label class="fb-identity-card" id="card-identified"><input type="radio" name="identity" value="identified"><div class="fb-identity-icon"><i class="fas fa-user"></i></div><div><div class="fb-identity-name">Identificado</div><div class="fb-identity-desc">Seu nome será identificado junto ao feedback.</div></div></label>
+        </div>
+        <div class="fb-info-note"><i class="fas fa-info-circle"></i> Todos os feedbacks são tratados com respeito e utilizados apenas para melhorias.</div>
+      </div>
+      <div class="fb-section">
+        <div class="fb-section-title">2. Como você avalia sua experiência geral?</div>
+        <p class="fb-section-sub">Dê uma nota de 1 a 5 estrelas.</p>
+        <div class="fb-stars-row">
+          <div class="fb-stars" id="stars"><span data-val="1">★</span><span data-val="2">★</span><span data-val="3">★</span><span data-val="4">★</span><span data-val="5">★</span></div>
+          <div class="fb-rating-label" id="rating-label">Selecione</div>
+        </div>
+      </div>
+      <div class="fb-section">
+        <div class="fb-section-title">3. Conte-nos mais detalhes</div>
+        <p class="fb-section-sub">Descreva sua experiência, sugestão ou ponto de melhoria.</p>
+        <textarea id="fb-text" placeholder="Escreva aqui seu feedback..." maxlength="1000"></textarea>
+        <div class="fb-char-count"><span id="char-count">0</span>/1000 caracteres</div>
+      </div>
+      <div class="fb-section" id="contact-section" style="display:none">
+        <div class="fb-contact-box"><i class="fas fa-user-circle" style="font-size:20px;color:#7c3ded"></i><div><div style="font-weight:600;font-size:14px">Como você se identificou, podemos entrar em contato <span style="color:#94a3b8;font-weight:400">(opcional)</span></div><div style="font-size:13px;color:#64748b">Deixe seu e-mail ou telefone para que possamos retornar.</div></div></div>
+        <input type="text" id="fb-contact" placeholder="Seu e-mail ou telefone (opcional)" class="fb-contact-input">
+      </div>
+      <div class="fb-actions">
+        <button class="fb-btn-clear" id="btn-clear"><i class="fas fa-trash"></i> Limpar</button>
+        <button class="fb-btn-submit" id="btn-submit">Enviar Feedback <i class="fas fa-paper-plane"></i></button>
+      </div>
+      <div class="fb-privacy"><i class="fas fa-lock"></i> Seus dados estão protegidos.</div>
+    </div>
+  </main>
+</div>
+<script src="../../components/sidebar-cliente.js"></script>
+<script src="../../js/config.js"></script>
+<script src="../../js/toast.js"></script>
+<script>
+const CATEGORY='atendimento';
+const ratingLabels=['','Muito insatisfeito','Insatisfeito','Neutro','Satisfeito','Muito satisfeito'];
+let selectedRating=0;
+document.querySelectorAll('#stars span').forEach((star,i)=>{
+  star.addEventListener('mouseover',()=>highlightStars(i+1));
+  star.addEventListener('mouseout',()=>highlightStars(selectedRating));
+  star.addEventListener('click',()=>{ selectedRating=i+1; highlightStars(selectedRating); const lbl=document.getElementById('rating-label'); lbl.textContent=ratingLabels[selectedRating]; lbl.style.color=selectedRating>=4?'#10b981':selectedRating===3?'#f59e0b':'#ef4444'; });
+});
+function highlightStars(n){ document.querySelectorAll('#stars span').forEach((s,i)=>{ s.style.color=i<n?'#f59e0b':'#d1d5db'; }); }
+document.querySelectorAll('input[name="identity"]').forEach(r=>{
+  r.addEventListener('change',()=>{ document.getElementById('card-anon').classList.toggle('active',r.value==='anonymous'); document.getElementById('card-identified').classList.toggle('active',r.value==='identified'); document.getElementById('contact-section').style.display=r.value==='identified'?'block':'none'; });
+});
+document.getElementById('fb-text').addEventListener('input',e=>{ document.getElementById('char-count').textContent=e.target.value.length; });
+document.getElementById('btn-clear').addEventListener('click',()=>{ document.getElementById('fb-text').value=''; document.getElementById('char-count').textContent='0'; document.getElementById('fb-contact').value=''; selectedRating=0; highlightStars(0); document.getElementById('rating-label').textContent='Selecione'; });
+document.getElementById('btn-submit').addEventListener('click', async ()=>{
+  const text=document.getElementById('fb-text').value.trim();
+  if(!selectedRating) return showToast('Selecione uma avaliação em estrelas.','warning');
+  if(!text) return showToast('Escreva seu feedback antes de enviar.','warning');
+  const anonymous=document.querySelector('input[name="identity"]:checked').value==='anonymous';
+  const contact=document.getElementById('fb-contact').value.trim();
+  const token=localStorage.getItem('echo_token');
+  const btn=document.getElementById('btn-submit'); btn.disabled=true; btn.textContent='Enviando...';
+  try {
+    const res=await fetch((window.API||'')+'/api/client-feedback',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({rating:selectedRating,category:CATEGORY,text,anonymous,contact})});
+    if(!res.ok) throw new Error();
+    showToast('Feedback enviado com sucesso! Obrigado.','success');
+    setTimeout(()=>window.location.href='dashboard.html',1500);
+  } catch(e){ showToast('Erro ao enviar feedback. Tente novamente.','error'); btn.disabled=false; btn.innerHTML='Enviar Feedback <i class="fas fa-paper-plane"></i>'; }
+});
+</script>
+</body>
+</html>

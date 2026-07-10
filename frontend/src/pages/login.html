@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrar - ECHO 2.0</title>
+  <link rel="stylesheet" href="../styles/auth.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="auth-wrapper">
+  <div class="auth-left">
+    <div class="auth-left-logo"><img src="../../assets/Logo.png" alt="ECHO"><span>ECHO</span></div>
+    <h1>Sua voz. Nosso propósito.</h1>
+    <p>Plataforma de feedback e comunicação interna para transformar opiniões em melhorias reais.</p>
+    <div class="auth-features">
+      <div class="auth-feature"><i class="fas fa-shield-alt"></i><span>Feedbacks anônimos ou identificados</span></div>
+      <div class="auth-feature"><i class="fas fa-chart-line"></i><span>Análise de satisfação em tempo real</span></div>
+      <div class="auth-feature"><i class="fas fa-bell"></i><span>Notificações e comunicados</span></div>
+    </div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-form-box">
+      <div class="tab-selector">
+        <button class="tab-btn active" id="tab-login">Entrar</button>
+        <button class="tab-btn" id="tab-register">Criar conta</button>
+      </div>
+      <div id="auth-error" class="auth-error"></div>
+      <div id="form-login">
+        <h2>Bem-vindo de volta!</h2>
+        <p class="auth-subtitle">Entre com seu e-mail e senha para acessar o ECHO.</p>
+        <div class="form-group"><label>E-mail</label><input type="email" id="login-email" placeholder="seu@email.com"></div>
+        <div class="form-group"><label>Senha</label><div class="input-icon"><input type="password" id="login-password" placeholder="Sua senha"><i class="fas fa-eye" id="toggle-login-pw"></i></div></div>
+        <button class="btn-auth" id="btn-login">Entrar</button>
+        <div class="auth-toggle">Não tem conta? <a id="go-register">Criar conta</a></div>
+      </div>
+      <div id="form-register" style="display:none">
+        <h2>Criar conta</h2>
+        <p class="auth-subtitle">Preencha os dados abaixo para acessar o ECHO.</p>
+        <div class="form-group"><label>Nome completo</label><input type="text" id="reg-name" placeholder="Seu nome"></div>
+        <div class="form-group"><label>E-mail</label><input type="email" id="reg-email" placeholder="seu@email.com"></div>
+        <div class="form-group"><label>Departamento</label>
+          <select id="reg-department">
+            <option value="">Selecione seu departamento</option>
+            <option>Recursos Humanos</option><option>Tecnologia da Informação</option>
+            <option>Financeiro</option><option>Marketing</option><option>Operações</option><option>Outro</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Senha</label><div class="input-icon"><input type="password" id="reg-password" placeholder="Mínimo 6 caracteres"><i class="fas fa-eye" id="toggle-reg-pw"></i></div></div>
+        <button class="btn-auth" id="btn-register">Criar conta</button>
+        <div class="auth-toggle">Já tem conta? <a id="go-login">Entrar</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../js/config.js"></script>
+<script>
+const API = window.API||'';
+function showError(msg){ const el=document.getElementById('auth-error'); el.textContent=msg; el.style.display='block'; }
+function hideError(){ document.getElementById('auth-error').style.display='none'; }
+function showLogin(){ document.getElementById('form-login').style.display='block'; document.getElementById('form-register').style.display='none'; document.getElementById('tab-login').classList.add('active'); document.getElementById('tab-register').classList.remove('active'); hideError(); }
+function showRegister(){ document.getElementById('form-login').style.display='none'; document.getElementById('form-register').style.display='block'; document.getElementById('tab-login').classList.remove('active'); document.getElementById('tab-register').classList.add('active'); hideError(); }
+document.getElementById('tab-login').addEventListener('click', showLogin);
+document.getElementById('tab-register').addEventListener('click', showRegister);
+document.getElementById('go-register').addEventListener('click', showRegister);
+document.getElementById('go-login').addEventListener('click', showLogin);
+function togglePw(id){ const i=document.getElementById(id); i.type=i.type==='password'?'text':'password'; }
+document.getElementById('toggle-login-pw').addEventListener('click', ()=>togglePw('login-password'));
+document.getElementById('toggle-reg-pw').addEventListener('click', ()=>togglePw('reg-password'));
+document.getElementById('btn-login').addEventListener('click', async () => {
+  hideError();
+  const email=document.getElementById('login-email').value.trim();
+  const password=document.getElementById('login-password').value;
+  if(!email||!password) return showError('Preencha todos os campos.');
+  const btn=document.getElementById('btn-login'); btn.disabled=true; btn.textContent='Entrando...';
+  try {
+    const res=await fetch(API+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.error||'Erro ao fazer login');
+    localStorage.setItem('echo_token',data.token); localStorage.setItem('echo_user',JSON.stringify(data.user));
+    window.location.href = data.user.role==='admin' ? '/src/pages/dashboard.html' : '/src/pages/cliente/dashboard.html';
+  } catch(e){ showError(e.message); btn.disabled=false; btn.textContent='Entrar'; }
+});
+document.getElementById('btn-register').addEventListener('click', async () => {
+  hideError();
+  const name=document.getElementById('reg-name').value.trim();
+  const email=document.getElementById('reg-email').value.trim();
+  const password=document.getElementById('reg-password').value;
+  const department=document.getElementById('reg-department').value;
+  if(!name||!email||!password) return showError('Preencha todos os campos obrigatórios.');
+  if(password.length<6) return showError('A senha deve ter ao menos 6 caracteres.');
+  const btn=document.getElementById('btn-register'); btn.disabled=true; btn.textContent='Criando conta...';
+  try {
+    const res=await fetch(API+'/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password,department})});
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.error||'Erro ao criar conta');
+    localStorage.setItem('echo_token',data.token); localStorage.setItem('echo_user',JSON.stringify(data.user));
+    window.location.href='/src/pages/cliente/dashboard.html';
+  } catch(e){ showError(e.message); btn.disabled=false; btn.textContent='Criar conta'; }
+});
+const u=localStorage.getItem('echo_user');
+if(u){ const p=JSON.parse(u); window.location.href=p.role==='admin'?'/src/pages/dashboard.html':'/src/pages/cliente/dashboard.html'; }
+</script>
+</body>
+</html>
